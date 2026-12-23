@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { api, DEMO_LEARNER_ID, errorText } from '@/lib/api';
 
-const LEARNER_ID = 'c7460613-392e-48d6-8cc3-0deb1ae3e933';
 
 type MapNode = {
   id: string;
@@ -20,19 +20,18 @@ type MapEdge = {
 };
 
 export default function KnowledgePage() {
-  const mapCanvasRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState('');
   
   const [scale, setScale] = useState(1);
   const [nodes, setNodes] = useState<MapNode[]>([]);
   const [edges, setEdges] = useState<MapEdge[]>([]);
 
   useEffect(() => {
-    fetch(`http://localhost:3001/knowledge/map/${LEARNER_ID}`)
-      .then(res => res.json())
+    api<{ nodes: MapNode[]; edges: MapEdge[] }>(`/knowledge/map/${DEMO_LEARNER_ID}`)
       .then(data => {
         // Compute circular layout coordinates
         const n = data.nodes.length;
-        const positionedNodes = data.nodes.map((node: MapNode, i: number) => {
+        const positionedNodes = data.nodes.map((node, i) => {
           const angle = (i / n) * Math.PI * 2;
           const r = 25; // radius in percentage (from center)
           return {
@@ -44,7 +43,7 @@ export default function KnowledgePage() {
         setNodes(positionedNodes);
         setEdges(data.edges);
       })
-      .catch(err => console.error(err));
+      .catch(err => setError(errorText(err)));
   }, []);
 
   const getNodeCoords = (id: string) => {
@@ -100,6 +99,8 @@ export default function KnowledgePage() {
         </div>
       </div>
       
+      {error && <p role="alert" className="absolute inset-x-0 top-1/2 text-center text-error z-40">{error}</p>}
+
       {/* Legend Overlay */}
       <div className="absolute bottom-6 left-6 z-40 pointer-events-auto">
         <div className="bg-surface-container border border-outline-variant p-4 rounded-lg max-w-[200px]">
@@ -126,13 +127,12 @@ export default function KnowledgePage() {
       </div>
       
       {/* The Map Area */}
-      <div className="relative w-full h-screen overflow-hidden cursor-grab">
+      <div className="relative w-full h-screen overflow-hidden">
         {/* Background Texture (Subtle grid/parchment feel) */}
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(#d4c4b2 1px, transparent 1px)", backgroundSize: "32px 32px" }}></div>
         
         <div 
           className="absolute transform-origin-center transition-transform duration-100 ease-out w-[200vw] h-[200vh] left-[-50vw] top-[-50vh]" 
-          ref={mapCanvasRef}
           style={{ transform: `scale(${scale})` }}
         >
           {/* SVG lines connecting nodes */}
@@ -142,11 +142,14 @@ export default function KnowledgePage() {
               const end = getNodeCoords(edge.conceptId);
               if (!start || !end) return null;
               return (
-                <path 
+                <line
                   key={i}
-                  className="stroke-outline-variant stroke-[1.5px] fill-transparent opacity-60" 
-                  strokeDasharray="4 4" 
-                  d={`M ${start.x}% ${start.y}% L ${end.x}% ${end.y}%`}
+                  className="stroke-outline-variant stroke-[1.5px]"
+                  strokeDasharray="4 4"
+                  x1={`${start.x}%`}
+                  y1={`${start.y}%`}
+                  x2={`${end.x}%`}
+                  y2={`${end.y}%`}
                 />
               );
             })}
@@ -158,7 +161,7 @@ export default function KnowledgePage() {
             return (
               <div 
                 key={node.id} 
-                className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-105 ${style.isFocus ? 'z-20' : 'z-10'}`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 ${style.isFocus ? 'z-20' : 'z-10'}`}
                 style={{ top: `${node.y}%`, left: `${node.x}%` }}
               >
                 <div 
