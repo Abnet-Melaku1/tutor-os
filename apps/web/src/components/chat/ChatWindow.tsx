@@ -42,7 +42,7 @@ export function ChatWindow() {
         content: data.reply,
         timestamp: new Date()
       });
-    } catch (err) {
+    } catch {
       addMessage({
         id: (Date.now() + 1).toString(),
         role: 'tutor' as const,

@@ -9,10 +9,15 @@ type Profile = {
   currentFocus?: string;
 };
 
+type MemoryItem = {
+  id: string;
+  concept: { name: string };
+};
+
 type VaultData = {
   profile: Profile | null;
-  misconceptions: any[];
-  states: any[];
+  misconceptions: (MemoryItem & { description: string })[];
+  states: (MemoryItem & { mastery: string })[];
 };
 
 export default function MemoryPage() {

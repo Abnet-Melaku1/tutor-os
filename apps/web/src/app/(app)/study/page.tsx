@@ -12,7 +12,6 @@ interface Message {
 }
 
 export default function StudyPage() {
-  const [hintLevel, setHintLevel] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);

@@ -32,7 +32,7 @@ export default function KnowledgePage() {
       .then(data => {
         // Compute circular layout coordinates
         const n = data.nodes.length;
-        const positionedNodes = data.nodes.map((node: any, i: number) => {
+        const positionedNodes = data.nodes.map((node: MapNode, i: number) => {
           const angle = (i / n) * Math.PI * 2;
           const r = 25; // radius in percentage (from center)
           return {
