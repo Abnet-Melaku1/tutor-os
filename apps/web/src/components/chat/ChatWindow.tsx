@@ -61,7 +61,7 @@ export function ChatWindow() {
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-on-surface-variant">
             <p className="font-tutor-voice text-tutor-voice italic text-center">
-              "Welcome back. Let's make sure that's solid before we move forward."
+              &quot;Welcome back. Let&apos;s make sure that&apos;s solid before we move forward.&quot;
             </p>
           </div>
         ) : (

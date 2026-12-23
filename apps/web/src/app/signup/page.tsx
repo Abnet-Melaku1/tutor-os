@@ -25,7 +25,7 @@ export default function SignUpPage() {
             Begin Your Journey
           </h1>
           <p className="font-tutor-voice text-tutor-voice text-on-surface-variant italic max-w-lg mx-auto">
-            "A patient mentor, a perfect memory. Let us begin."
+            &quot;A patient mentor, a perfect memory. Let us begin.&quot;
           </p>
         </div>
         

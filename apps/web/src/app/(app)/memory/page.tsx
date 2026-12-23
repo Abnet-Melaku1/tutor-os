@@ -43,7 +43,7 @@ export default function MemoryPage() {
         
         <header className="mb-20 text-center md:text-left">
           <h2 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-2 tracking-tight">The Memory Vault</h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant italic font-tutor-voice">"What I recall of our intellectual pursuits thus far..."</p>
+          <p className="font-body-lg text-body-lg text-on-surface-variant italic font-tutor-voice">&quot;What I recall of our intellectual pursuits thus far...&quot;</p>
         </header>
         
         {isLoading ? (
@@ -134,7 +134,7 @@ export default function MemoryPage() {
                   <div>
                     <h4 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-3">Current Focus</h4>
                     <div className="bg-background p-6 rounded-lg border border-outline-variant group cursor-pointer flex justify-between items-start hover:border-primary/50 transition-colors">
-                      <p className="font-tutor-voice text-tutor-voice text-on-surface italic">"{profile?.currentFocus || 'None'}"</p>
+                      <p className="font-tutor-voice text-tutor-voice text-on-surface italic">&quot;{profile?.currentFocus || 'None'}&quot;</p>
                       <span className="material-symbols-outlined text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">edit</span>
                     </div>
                   </div>

@@ -23,7 +23,7 @@ export function MessageBubble({ message }: { message: Message }) {
     <div className="flex w-full mb-12 justify-center fade-in">
       <div className="max-w-2xl text-center">
         <p className="font-tutor-voice text-tutor-voice text-on-surface-variant italic leading-relaxed">
-          "{message.content}"
+          &quot;{message.content}&quot;
         </p>
       </div>
     </div>

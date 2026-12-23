@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
           
           <div className="text-center space-y-3 pb-6 border-b border-outline-variant">
             <h1 className="font-headline-md text-headline-md text-on-surface">Reset Password</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant">We'll send you instructions to reset it.</p>
+            <p className="font-body-md text-body-md text-on-surface-variant">We&apos;ll send you instructions to reset it.</p>
           </div>
           
           <form className="space-y-6 flex flex-col gap-2">

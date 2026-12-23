@@ -148,7 +148,7 @@ export default function StudyPage() {
             ></textarea>
             <div className="flex justify-between items-center p-4 border-t border-outline-variant/50 bg-background/30 rounded-b-xl">
               <button className="text-on-surface-variant hover:text-on-surface text-sm font-body-sm underline underline-offset-4 decoration-outline-variant transition-colors">
-                I don't get it — explain it differently
+                I don&apos;t get it — explain it differently
               </button>
               <button 
                 onClick={handleSend}

@@ -93,7 +93,7 @@ export default function QueuePage() {
           {/* Footer Area */}
           <div className="mt-auto pt-12 border-t border-outline-variant flex flex-col md:flex-row items-center justify-between gap-6 pb-12">
             <p className="font-body-md text-body-md text-on-surface-variant opacity-80 text-center md:text-left">
-              No pressure. We'll start when you're ready.
+              No pressure. We&apos;ll start when you&apos;re ready.
             </p>
             <Link href="/study" className="block px-8 py-4 rounded-lg bg-primary-container text-on-primary-container font-headline-sm text-headline-sm hover:bg-surface-tint transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface w-full md:w-auto text-center">
               Begin Session

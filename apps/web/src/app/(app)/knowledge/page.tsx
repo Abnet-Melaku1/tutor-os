@@ -71,7 +71,7 @@ export default function KnowledgePage() {
       <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-start z-40 pointer-events-none">
         <div className="pointer-events-auto">
           <h2 className="font-headline-md text-headline-md text-on-background">Knowledge Map</h2>
-          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 italic font-tutor-voice">"A landscape of continuous change."</p>
+          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 italic font-tutor-voice">&quot;A landscape of continuous change.&quot;</p>
         </div>
         <div className="flex gap-4 pointer-events-auto">
           <div className="bg-surface-container border border-outline-variant rounded-lg p-2 flex gap-2">
