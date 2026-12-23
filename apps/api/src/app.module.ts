@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { KnowledgeModule } from './knowledge/knowledge.module';
 import { TutorModule } from './tutor/tutor.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -16,6 +15,5 @@ import { ConfigModule } from '@nestjs/config';
     TutorModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
