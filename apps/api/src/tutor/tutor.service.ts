@@ -1,4 +1,8 @@
-import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,7 +29,9 @@ export class TutorService {
     if (apiKey) {
       this.openai = new OpenAI({ apiKey });
     } else {
-      this.logger.warn('OPENAI_API_KEY is missing. LLM calls will fail until configured.');
+      this.logger.warn(
+        'OPENAI_API_KEY is missing. LLM calls will fail until configured.',
+      );
     }
   }
 
@@ -33,7 +39,9 @@ export class TutorService {
    * The core agentic loop for processing a student's message.
    */
   async processTurn(dto: ProcessTurnDto) {
-    this.logger.log(`Processing turn for session ${dto.sessionId}: "${dto.message}"`);
+    this.logger.log(
+      `Processing turn for session ${dto.sessionId}: "${dto.message}"`,
+    );
 
     // 1. Save Learner's Turn
     await this.prisma.turn.create({
@@ -41,15 +49,19 @@ export class TutorService {
         sessionId: dto.sessionId,
         role: 'LEARNER',
         content: dto.message,
-      }
+      },
     });
 
     // 2. Semantic Retrieval
-    const relevantContext = await this.knowledgeService.retrieveRelevantConcepts(dto.message);
-    const contextString = relevantContext.map(c => `- [ID: ${c.id}] ${c.name}: ${c.description}`).join('\n');
+    const relevantContext =
+      await this.knowledgeService.retrieveRelevantConcepts(dto.message);
+    const contextString = relevantContext
+      .map((c) => `- [ID: ${c.id}] ${c.name}: ${c.description}`)
+      .join('\n');
 
     // 3. LLM Call
-    let reply = 'This is a simulated tutor response. (LLM integration pending - OPENAI_API_KEY not set)';
+    let reply =
+      'This is a simulated tutor response. (LLM integration pending - OPENAI_API_KEY not set)';
     let mutations = { masteredConcepts: [], misconceptions: [] };
 
     if (this.openai) {
@@ -68,12 +80,12 @@ export class TutorService {
 }
 
 Use the following relevant curriculum concepts as context. When returning masteredConcepts, provide their IDs:
-${contextString}`
+${contextString}`,
             },
             {
               role: 'user',
-              content: dto.message
-            }
+              content: dto.message,
+            },
           ],
           temperature: 0.7,
         });
@@ -84,7 +96,7 @@ ${contextString}`
           reply = parsed.reply || 'I encountered an error forming a response.';
           mutations = {
             masteredConcepts: parsed.masteredConcepts || [],
-            misconceptions: parsed.misconceptions || []
+            misconceptions: parsed.misconceptions || [],
           };
         }
       } catch (err) {
@@ -92,7 +104,7 @@ ${contextString}`
         throw new InternalServerErrorException('LLM generation failed.');
       }
     }
-    
+
     // 4. Save Tutor's Turn
     const tutorTurn = await this.prisma.turn.create({
       data: {
@@ -100,11 +112,11 @@ ${contextString}`
         role: 'TUTOR',
         content: reply,
         concepts: {
-          create: relevantContext.map(c => ({
-            concept: { connect: { id: c.id } }
-          }))
-        }
-      }
+          create: relevantContext.map((c) => ({
+            concept: { connect: { id: c.id } },
+          })),
+        },
+      },
     });
 
     // 5. Memory Mutations
@@ -114,7 +126,7 @@ ${contextString}`
         try {
           await this.prisma.knowledgeState.upsert({
             where: {
-              learnerId_conceptId: { learnerId: dto.learnerId, conceptId }
+              learnerId_conceptId: { learnerId: dto.learnerId, conceptId },
             },
             update: { mastery: 'MASTERED' },
             create: {
@@ -122,7 +134,7 @@ ${contextString}`
               conceptId,
               mastery: 'MASTERED',
               confidence: 1.0,
-            }
+            },
           });
 
           // Log memory event
@@ -131,11 +143,14 @@ ${contextString}`
               learnerId: dto.learnerId,
               turnId: tutorTurn.id,
               reason: 'LLM detected mastery of concept',
-              changes: { masteredConceptId: conceptId }
-            }
+              changes: { masteredConceptId: conceptId },
+            },
           });
         } catch (err) {
-          this.logger.warn(`Failed to update mastery for concept ID ${conceptId}`, err);
+          this.logger.warn(
+            `Failed to update mastery for concept ID ${conceptId}`,
+            err,
+          );
         }
       }
     }
@@ -143,7 +158,8 @@ ${contextString}`
     // Insert new misconceptions
     if (mutations.misconceptions.length > 0) {
       // Just pick the first relevant concept for the misconception
-      const conceptId = relevantContext.length > 0 ? relevantContext[0].id : null;
+      const conceptId =
+        relevantContext.length > 0 ? relevantContext[0].id : null;
       if (conceptId) {
         for (const desc of mutations.misconceptions) {
           await this.prisma.misconception.create({
@@ -151,17 +167,17 @@ ${contextString}`
               learnerId: dto.learnerId,
               conceptId,
               description: desc,
-              status: 'ACTIVE'
-            }
+              status: 'ACTIVE',
+            },
           });
-          
+
           await this.prisma.memoryEvent.create({
             data: {
               learnerId: dto.learnerId,
               turnId: tutorTurn.id,
               reason: 'LLM detected misconception',
-              changes: { newMisconception: desc, conceptId }
-            }
+              changes: { newMisconception: desc, conceptId },
+            },
           });
         }
       }
@@ -169,8 +185,8 @@ ${contextString}`
 
     return {
       reply,
-      conceptsDiscussed: relevantContext.map(c => c.name),
-      memoryMutations: mutations
+      conceptsDiscussed: relevantContext.map((c) => c.name),
+      memoryMutations: mutations,
     };
   }
 

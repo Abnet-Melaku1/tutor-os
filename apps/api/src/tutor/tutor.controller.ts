@@ -1,4 +1,13 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, BadRequestException, Get, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  BadRequestException,
+  Get,
+  Param,
+} from '@nestjs/common';
 import { TutorService, type ProcessTurnDto } from './tutor.service';
 
 @Controller('tutor')
@@ -9,9 +18,11 @@ export class TutorController {
   @HttpCode(HttpStatus.OK)
   async chat(@Body() dto: ProcessTurnDto) {
     if (!dto.sessionId || !dto.learnerId || !dto.message) {
-      throw new BadRequestException('Missing required fields: sessionId, learnerId, or message');
+      throw new BadRequestException(
+        'Missing required fields: sessionId, learnerId, or message',
+      );
     }
-    
+
     const response = await this.tutorService.processTurn(dto);
     return response;
   }

@@ -12,8 +12,10 @@ export class KnowledgeService {
    * to retrieve the most relevant concepts for a given query.
    */
   async retrieveRelevantConcepts(query: string, limit: number = 5) {
-    this.logger.log(`Performing hybrid search for: "${query}" (limit: ${limit})`);
-    
+    this.logger.log(
+      `Performing hybrid search for: "${query}" (limit: ${limit})`,
+    );
+
     // Fallback to non-vector search until pgvector is fully hydrated
     return this.prisma.concept.findMany({
       take: limit,
@@ -24,14 +26,14 @@ export class KnowledgeService {
     return this.prisma.knowledgeState.findMany({
       where: {
         learnerId,
-        mastery: { in: ['LEARNING', 'FADING'] }
+        mastery: { in: ['LEARNING', 'FADING'] },
       },
       include: {
-        concept: true
+        concept: true,
       },
       orderBy: {
-        dueAt: 'asc'
-      }
+        dueAt: 'asc',
+      },
     });
   }
 
@@ -39,12 +41,12 @@ export class KnowledgeService {
     const concepts = await this.prisma.concept.findMany();
     const edges = await this.prisma.conceptPrerequisite.findMany();
     const states = await this.prisma.knowledgeState.findMany({
-      where: { learnerId }
+      where: { learnerId },
     });
 
-    const stateMap = new Map(states.map(s => [s.conceptId, s]));
+    const stateMap = new Map(states.map((s) => [s.conceptId, s]));
 
-    const nodes = concepts.map(c => {
+    const nodes = concepts.map((c) => {
       const state = stateMap.get(c.id);
       return {
         id: c.id,
@@ -71,15 +73,15 @@ export class KnowledgeService {
     const states = await this.prisma.knowledgeState.findMany({
       where: {
         learnerId,
-        mastery: { in: ['MASTERED', 'FADING'] }
+        mastery: { in: ['MASTERED', 'FADING'] },
       },
-      include: { concept: true }
+      include: { concept: true },
     });
 
     return {
       profile: learner?.profile || null,
       misconceptions,
-      states
+      states,
     };
   }
 }

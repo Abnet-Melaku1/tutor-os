@@ -7,6 +7,6 @@ import { TutorController } from './tutor.controller';
   imports: [KnowledgeModule],
   providers: [TutorService],
   exports: [TutorService],
-  controllers: [TutorController]
+  controllers: [TutorController],
 })
 export class TutorModule {}

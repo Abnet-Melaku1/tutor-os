@@ -1,4 +1,12 @@
-import { Controller, Post, Get, Param, UseInterceptors, UploadedFile, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Param,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -8,7 +16,7 @@ import { KnowledgeService } from './knowledge.service';
 export class KnowledgeController {
   constructor(
     @InjectQueue('curriculum') private curriculumQueue: Queue,
-    private readonly knowledgeService: KnowledgeService
+    private readonly knowledgeService: KnowledgeService,
   ) {}
 
   @Get('queue/:learnerId')
@@ -32,14 +40,14 @@ export class KnowledgeController {
     if (!file) {
       throw new BadRequestException('No file provided');
     }
-    
+
     // Add file to the BullMQ processing queue
     const job = await this.curriculumQueue.add('process-file', {
       filename: file.originalname,
       size: file.size,
       mimetype: file.mimetype,
     });
-    
+
     return {
       message: 'File queued for processing',
       jobId: job.id,
