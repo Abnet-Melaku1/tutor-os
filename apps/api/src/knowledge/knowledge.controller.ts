@@ -29,11 +29,6 @@ export class KnowledgeController {
     return this.knowledgeService.getKnowledgeMap(learnerId);
   }
 
-  @Get('memory/:learnerId')
-  async getMemory(@Param('learnerId') learnerId: string) {
-    return this.knowledgeService.getMemoryVault(learnerId);
-  }
-
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadCurriculum(@UploadedFile() file: Express.Multer.File) {
