@@ -6,7 +6,7 @@ import { Logger } from '@nestjs/common';
 export class CurriculumProcessor extends WorkerHost {
   private readonly logger = new Logger(CurriculumProcessor.name);
 
-  async process(job: Job<any, any, string>): Promise<any> {
+  async process(job: Job<{ filename: string }>) {
     this.logger.log(`Processing job ${job.id} for file ${job.data.filename}`);
 
     // TODO: read the file, chunk it, and pass to embedding model
