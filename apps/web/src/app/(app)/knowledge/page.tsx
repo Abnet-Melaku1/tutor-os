@@ -33,10 +33,10 @@ export default function KnowledgePage() {
         const n = data.nodes.length;
         const positionedNodes = data.nodes.map((node, i) => {
           const angle = (i / n) * Math.PI * 2;
-          const r = 25; // radius in percentage (from center)
+          const r = 30; // radius in percentage (from center)
           return {
             ...node,
-            x: 50 + r * Math.cos(angle),
+            x: 55 + r * Math.cos(angle),
             y: 50 + r * Math.sin(angle)
           };
         });
@@ -54,11 +54,11 @@ export default function KnowledgePage() {
   const getStyleForMastery = (mastery: string) => {
     switch (mastery) {
       case 'MASTERED':
-        return { wrapper: 'border-secondary bg-secondary/10 text-secondary-fixed', icon: 'timeline', label: 'Mastered' };
+        return { wrapper: 'border-secondary bg-secondary/10 text-secondary', icon: 'timeline', label: 'Mastered' };
       case 'LEARNING':
         return { wrapper: 'border-2 border-primary bg-primary-container/20 text-primary shadow-[0_0_20px_rgba(247,189,102,0.15)]', icon: 'star', label: 'Current Focus', isFocus: true };
       case 'FADING':
-        return { wrapper: 'border-error bg-error/15 text-error-container', icon: 'priority_high', label: 'Fading', isFading: true, shadow: '0 0 15px rgba(255, 180, 171, 0.2)' };
+        return { wrapper: 'border-error bg-error/15 text-error', icon: 'priority_high', label: 'Fading', isFading: true, shadow: '0 0 15px rgba(255, 180, 171, 0.2)' };
       default:
         return { wrapper: 'border-outline-variant bg-transparent text-on-surface-variant opacity-70', icon: 'radio_button_unchecked', label: 'Uncharted' };
     }
@@ -67,7 +67,7 @@ export default function KnowledgePage() {
   return (
     <div className="flex-1 relative overflow-hidden bg-background h-[calc(100vh)]">
       {/* Top Controls Overlay */}
-      <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-start z-40 pointer-events-none">
+      <div className="absolute top-0 left-0 right-0 p-6 pr-20 flex justify-between items-start z-40 pointer-events-none">
         <div className="pointer-events-auto">
           <h2 className="font-headline-md text-headline-md text-on-background">Knowledge Map</h2>
           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 italic font-tutor-voice">&quot;A landscape of continuous change.&quot;</p>
@@ -132,7 +132,7 @@ export default function KnowledgePage() {
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(#d4c4b2 1px, transparent 1px)", backgroundSize: "32px 32px" }}></div>
         
         <div 
-          className="absolute transform-origin-center transition-transform duration-100 ease-out w-[200vw] h-[200vh] left-[-50vw] top-[-50vh]" 
+          className="absolute transform-origin-center transition-transform duration-100 ease-out inset-0" 
           style={{ transform: `scale(${scale})` }}
         >
           {/* SVG lines connecting nodes */}
@@ -161,7 +161,7 @@ export default function KnowledgePage() {
             return (
               <div 
                 key={node.id} 
-                className={`absolute -translate-x-1/2 -translate-y-1/2 ${style.isFocus ? 'z-20' : 'z-10'}`}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 bg-background rounded-xl ${style.isFocus ? 'z-20' : 'z-10'}`}
                 style={{ top: `${node.y}%`, left: `${node.x}%` }}
               >
                 <div 
