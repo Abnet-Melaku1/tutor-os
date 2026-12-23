@@ -1,5 +1,5 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, BadRequestException, Get, Param } from '@nestjs/common';
-import { TutorService, ProcessTurnDto } from './tutor.service';
+import { TutorService, type ProcessTurnDto } from './tutor.service';
 
 @Controller('tutor')
 export class TutorController {
