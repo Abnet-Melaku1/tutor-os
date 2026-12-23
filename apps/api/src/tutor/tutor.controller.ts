@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, BadRequestException, Get, Param } from '@nestjs/common';
 import { TutorService, ProcessTurnDto } from './tutor.service';
 
 @Controller('tutor')
@@ -14,5 +14,10 @@ export class TutorController {
     
     const response = await this.tutorService.processTurn(dto);
     return response;
+  }
+
+  @Get('history/:sessionId')
+  async getHistory(@Param('sessionId') sessionId: string) {
+    return this.tutorService.getHistory(sessionId);
   }
 }
