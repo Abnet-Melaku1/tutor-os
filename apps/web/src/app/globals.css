@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --color-surface: #fdf9f1;
   --color-surface-dim: #dddad2;
