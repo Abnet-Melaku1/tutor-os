@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { api, DEMO_LEARNER_ID, errorText } from '@/lib/api';
 
-const LEARNER_ID = 'c7460613-392e-48d6-8cc3-0deb1ae3e933';
 
 type QueueItem = {
   id: string;
@@ -19,18 +19,13 @@ type QueueItem = {
 export default function QueuePage() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch(`http://localhost:3001/knowledge/queue/${LEARNER_ID}`)
-      .then(res => res.json())
-      .then(data => {
-        setQueue(data);
-        setIsLoading(false);
-      })
-      .catch(err => {
-        console.error("Failed to load queue:", err);
-        setIsLoading(false);
-      });
+    api<QueueItem[]>(`/knowledge/queue/${DEMO_LEARNER_ID}`)
+      .then(setQueue)
+      .catch(err => setError(errorText(err)))
+      .finally(() => setIsLoading(false));
   }, []);
 
   return (
@@ -43,7 +38,7 @@ export default function QueuePage() {
           {/* Page Header: Literary Voice */}
           <div className="mb-20 max-w-2xl mt-4">
             <h2 className="font-tutor-voice text-tutor-voice text-on-surface italic opacity-90 leading-relaxed">
-              {queue.length > 0 
+              {isLoading || error ? 'Review Queue' : queue.length > 0
                 ? `${queue.length} idea${queue.length > 1 ? 's are' : ' is'} about to slip — a few minutes brings them back.`
                 : `Your mind is sharp. No immediate review needed.`}
             </h2>
@@ -53,8 +48,10 @@ export default function QueuePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-20">
             {isLoading ? (
               <p className="text-on-surface-variant font-body-lg">Loading your queue...</p>
+            ) : error ? (
+              <p role="alert" className="text-error font-body-lg">{error}</p>
             ) : queue.map((item, i) => (
-              <div key={item.id} className={`bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col relative group transition-colors hover:bg-surface-container-high cursor-pointer ${i === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}>
+              <div key={item.id} className={`bg-surface-container border border-outline-variant rounded-xl p-6 flex flex-col relative group transition-colors hover:bg-surface-container-high ${i === 2 ? 'md:col-span-2 lg:col-span-1' : ''}`}>
                 <div className="absolute top-6 right-6">
                   {/* Mastery Chip */}
                   <div className={`px-2 py-1 rounded border flex items-center gap-1 ${
