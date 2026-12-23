@@ -73,7 +73,7 @@ export default function MemoryPage() {
                 <div className="flex flex-wrap gap-3">
                   {mastered.map(item => (
                     <div key={item.id} className="relative group flex items-center bg-secondary/10 border border-secondary/30 rounded px-6 py-3 hover:bg-secondary/20 transition-colors">
-                      <span className="font-label-md text-label-md text-secondary-fixed">{item.concept.name}</span>
+                      <span className="font-label-md text-label-md text-secondary">{item.concept.name}</span>
                     </div>
                   ))}
                 </div>
@@ -88,7 +88,7 @@ export default function MemoryPage() {
                 <div className="flex flex-wrap gap-3">
                   {fading.map(item => (
                     <div key={item.id} className="relative group flex items-center bg-error/10 border border-error/30 rounded px-6 py-3 hover:bg-error/20 transition-colors">
-                      <span className="font-label-md text-label-md text-error-container">{item.concept.name}</span>
+                      <span className="font-label-md text-label-md text-error">{item.concept.name}</span>
                     </div>
                   ))}
                 </div>
@@ -100,6 +100,9 @@ export default function MemoryPage() {
                   <span className="material-symbols-outlined text-error">flag</span>
                   <h3 className="font-headline-sm text-headline-sm text-on-surface">Tracked Misconceptions</h3>
                 </div>
+                {misconceptions.length === 0 && (
+                  <p className="font-body-md text-body-md text-on-surface-variant">No open mistakes right now.</p>
+                )}
                 <ul className="space-y-4">
                   {misconceptions.map(m => (
                     <li key={m.id} className="group flex justify-between items-start bg-surface-container-high p-6 rounded-lg border border-outline-variant hover:border-primary/50 transition-colors">
