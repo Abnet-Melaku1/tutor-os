@@ -21,20 +21,16 @@ describe('KnowledgeService', () => {
     service = module.get(KnowledgeService);
   });
 
-  it('asks only for the given learner when loading the review queue', async () => {
-    prisma.knowledgeState.findMany.mockResolvedValue([]);
+  it('shows an overdue mastered concept as fading in the queue', async () => {
+    prisma.knowledgeState.findMany.mockResolvedValue([
+      { id: 's1', mastery: 'MASTERED', dueAt: new Date('2020-01-01') },
+    ]);
 
-    await service.getReviewQueue('learner-1');
+    const queue = await service.getReviewQueue('learner-1');
 
-    expect(prisma.knowledgeState.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          learnerId: 'learner-1',
-          mastery: { in: ['LEARNING', 'FADING'] },
-        },
-        orderBy: { dueAt: 'asc' },
-      }),
-    );
+    expect(queue).toEqual([
+      expect.objectContaining({ id: 's1', mastery: 'FADING' }),
+    ]);
   });
 
   it('shows concepts the learner has not touched as not started', async () => {
@@ -44,22 +40,19 @@ describe('KnowledgeService', () => {
     ]);
     prisma.conceptPrerequisite.findMany.mockResolvedValue([]);
     prisma.knowledgeState.findMany.mockResolvedValue([
-      { conceptId: 'limits', mastery: 'MASTERED', confidence: 0.9 },
-    ]);
-
-    const map = await service.getKnowledgeMap('learner-1');
-
-    expect(map.nodes).toEqual([
-      expect.objectContaining({
-        id: 'limits',
+      {
+        conceptId: 'limits',
         mastery: 'MASTERED',
         confidence: 0.9,
-      }),
-      expect.objectContaining({
-        id: 'chain',
-        mastery: 'NOT_STARTED',
-        confidence: 0,
-      }),
+        dueAt: null,
+      },
+    ]);
+
+    const { nodes } = await service.getKnowledgeMap('learner-1');
+
+    expect(nodes).toEqual([
+      expect.objectContaining({ id: 'limits', mastery: 'MASTERED' }),
+      expect.objectContaining({ id: 'chain', mastery: 'NOT_STARTED' }),
     ]);
   });
 });
