@@ -16,14 +16,20 @@ describe('TutorController', () => {
     controller = module.get(TutorController);
   });
 
-  it('rejects an empty message without calling the tutor', async () => {
-    await expect(
-      controller.chat({ sessionId: 's', learnerId: 'l', message: '' }),
-    ).rejects.toThrow(BadRequestException);
+  it.each([
+    ['a blank message', { sessionId: 's', learnerId: 'l', message: '  ' }],
+    ['a missing session', { learnerId: 'l', message: 'Help' }],
+    [
+      'a message that is not text',
+      { sessionId: 's', learnerId: 'l', message: {} },
+    ],
+    ['no body', undefined],
+  ])('rejects %s without calling the tutor', async (_name, body) => {
+    await expect(controller.chat(body)).rejects.toThrow(BadRequestException);
     expect(tutor.processTurn).not.toHaveBeenCalled();
   });
 
-  it('returns the reply from the tutor', async () => {
+  it('passes a valid message on', async () => {
     tutor.processTurn.mockResolvedValue({ reply: 'What do you notice?' });
     const turn = { sessionId: 's', learnerId: 'l', message: 'Help' };
 

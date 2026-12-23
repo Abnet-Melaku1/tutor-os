@@ -1,34 +1,24 @@
-import {
-  Controller,
-  Post,
-  Body,
-  HttpCode,
-  HttpStatus,
-  BadRequestException,
-  Get,
-  Param,
-} from '@nestjs/common';
-import { TutorService, type ProcessTurnDto } from './tutor.service';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { parseChatRequest, parseNewSession } from './chat-request';
+import { TutorService } from './tutor.service';
 
 @Controller('tutor')
 export class TutorController {
   constructor(private readonly tutorService: TutorService) {}
 
-  @Post('chat')
-  @HttpCode(HttpStatus.OK)
-  async chat(@Body() dto: ProcessTurnDto) {
-    if (!dto.sessionId || !dto.learnerId || !dto.message) {
-      throw new BadRequestException(
-        'Missing required fields: sessionId, learnerId, or message',
-      );
-    }
+  @Post('sessions')
+  async startSession(@Body() body: unknown) {
+    return this.tutorService.startSession(parseNewSession(body).learnerId);
+  }
 
-    const response = await this.tutorService.processTurn(dto);
-    return response;
+  @Post('chat')
+  @HttpCode(200)
+  async chat(@Body() body: unknown) {
+    return this.tutorService.processTurn(parseChatRequest(body));
   }
 
   @Get('history/:sessionId')
-  async getHistory(@Param('sessionId') sessionId: string) {
+  getHistory(@Param('sessionId') sessionId: string) {
     return this.tutorService.getHistory(sessionId);
   }
 }

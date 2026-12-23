@@ -1,203 +1,109 @@
 import {
+  BadGatewayException,
+  HttpException,
   Injectable,
   Logger,
-  InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { KnowledgeService } from '../knowledge/knowledge.service';
+import {
+  KnowledgeService,
+  type FoundConcept,
+} from '../knowledge/knowledge.service';
+import { MemoryService } from '../memory/memory.service';
 import { PrismaService } from '../prisma/prisma.service';
-import OpenAI from 'openai';
-import { parseTutorReply, type TutorReply } from './tutor-reply';
+import type { ChatRequest } from './chat-request';
+import { TutorModel, type ChatMessage } from './tutor-model';
+import { buildTutorPrompt } from './tutor-prompt';
+import type { TutorReply } from './tutor-reply';
 
-export interface ProcessTurnDto {
-  sessionId: string;
-  learnerId: string;
-  message: string;
-}
+const HISTORY_TURNS = 12;
 
 @Injectable()
 export class TutorService {
   private readonly logger = new Logger(TutorService.name);
-  private openai: OpenAI | null = null;
 
-  // Inject KnowledgeService to use our RAG pipeline
   constructor(
-    private readonly knowledgeService: KnowledgeService,
-    private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
-  ) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    if (apiKey) {
-      this.openai = new OpenAI({ apiKey });
-    } else {
-      this.logger.warn(
-        'OPENAI_API_KEY is missing. LLM calls will fail until configured.',
-      );
-    }
+    private readonly knowledge: KnowledgeService,
+    private readonly memory: MemoryService,
+    private readonly model: TutorModel,
+  ) {}
+
+  async startSession(learnerId: string) {
+    const learner = await this.prisma.learner.findUnique({
+      where: { id: learnerId },
+    });
+    if (!learner) throw new NotFoundException('Learner not found');
+    const session = await this.prisma.session.create({ data: { learnerId } });
+    return { sessionId: session.id };
   }
 
-  /**
-   * The core agentic loop for processing a student's message.
-   */
-  async processTurn(dto: ProcessTurnDto) {
-    this.logger.log(
-      `Processing turn for session ${dto.sessionId}: "${dto.message}"`,
-    );
-
-    // 1. Save Learner's Turn
-    await this.prisma.turn.create({
-      data: {
-        sessionId: dto.sessionId,
-        role: 'LEARNER',
-        content: dto.message,
-      },
+  async processTurn({ sessionId, learnerId, message }: ChatRequest) {
+    const sentAt = new Date();
+    const session = await this.prisma.session.findFirst({
+      where: { id: sessionId, learnerId },
     });
+    if (!session) throw new NotFoundException('Session not found');
 
-    // 2. Semantic Retrieval
-    const relevantContext =
-      await this.knowledgeService.retrieveRelevantConcepts(dto.message);
-    const contextString = relevantContext
-      .map((c) => `- [ID: ${c.id}] ${c.name}: ${c.description}`)
-      .join('\n');
+    const [earlier, memory, concepts] = await Promise.all([
+      this.recentMessages(sessionId),
+      this.memory.recall(learnerId),
+      this.findConcepts(sessionId, message),
+    ]);
 
-    // 3. LLM Call
-    let reply =
-      'This is a simulated tutor response. (LLM integration pending - OPENAI_API_KEY not set)';
-    let mutations: Omit<TutorReply, 'reply'> = {
-      masteredConcepts: [],
-      misconceptions: [],
-    };
-
-    if (this.openai) {
-      try {
-        const response = await this.openai.chat.completions.create({
-          model: 'gpt-4o',
-          response_format: { type: 'json_object' },
-          messages: [
-            {
-              role: 'system',
-              content: `You are an adaptive AI tutor. You must respond in JSON format with the following structure:
-{
-  "reply": "Your conversational response to the student. Ask guiding questions, do not just give the answer.",
-  "masteredConcepts": ["Concept ID 1", "Concept ID 2"],
-  "misconceptions": ["Misconception A"]
-}
-
-Use the following relevant curriculum concepts as context. When returning masteredConcepts, provide their IDs:
-${contextString}`,
-            },
-            {
-              role: 'user',
-              content: dto.message,
-            },
-          ],
-          temperature: 0.7,
-        });
-
-        const content = response.choices[0].message.content;
-        if (content) {
-          const parsed = parseTutorReply(content);
-          reply = parsed.reply;
-          mutations = {
-            masteredConcepts: parsed.masteredConcepts,
-            misconceptions: parsed.misconceptions,
-          };
-        }
-      } catch (err) {
-        this.logger.error('Failed to call OpenAI API', err);
-        throw new InternalServerErrorException('LLM generation failed.');
-      }
+    let answer: TutorReply;
+    try {
+      answer = await this.model.ask([
+        { role: 'system', content: buildTutorPrompt(concepts, memory) },
+        ...earlier,
+        { role: 'user', content: message },
+      ]);
+    } catch (err) {
+      if (err instanceof HttpException) throw err;
+      this.logger.error(`Tutor reply failed for session ${sessionId}`, err);
+      throw new BadGatewayException('The tutor could not reply. Try again.');
     }
 
-    // 4. Save Tutor's Turn
-    const tutorTurn = await this.prisma.turn.create({
-      data: {
-        sessionId: dto.sessionId,
-        role: 'TUTOR',
-        content: reply,
-        concepts: {
-          create: relevantContext.map((c) => ({
-            concept: { connect: { id: c.id } },
-          })),
-        },
-      },
+    // Saved only after a good reply, so a retry never stores a message twice
+    const changes = await this.memory.saveTurn({
+      learnerId,
+      sessionId,
+      message,
+      sentAt,
+      answer,
+      concepts,
     });
-
-    // 5. Memory Mutations
-    // Update Mastery for masteredConcepts
-    if (mutations.masteredConcepts.length > 0) {
-      for (const conceptId of mutations.masteredConcepts) {
-        try {
-          await this.prisma.knowledgeState.upsert({
-            where: {
-              learnerId_conceptId: { learnerId: dto.learnerId, conceptId },
-            },
-            update: { mastery: 'MASTERED' },
-            create: {
-              learnerId: dto.learnerId,
-              conceptId,
-              mastery: 'MASTERED',
-              confidence: 1.0,
-            },
-          });
-
-          // Log memory event
-          await this.prisma.memoryEvent.create({
-            data: {
-              learnerId: dto.learnerId,
-              turnId: tutorTurn.id,
-              reason: 'LLM detected mastery of concept',
-              changes: { masteredConceptId: conceptId },
-            },
-          });
-        } catch (err) {
-          this.logger.warn(
-            `Failed to update mastery for concept ID ${conceptId}`,
-            err,
-          );
-        }
-      }
-    }
-
-    // Insert new misconceptions
-    if (mutations.misconceptions.length > 0) {
-      // Just pick the first relevant concept for the misconception
-      const conceptId =
-        relevantContext.length > 0 ? relevantContext[0].id : null;
-      if (conceptId) {
-        for (const desc of mutations.misconceptions) {
-          await this.prisma.misconception.create({
-            data: {
-              learnerId: dto.learnerId,
-              conceptId,
-              description: desc,
-              status: 'ACTIVE',
-            },
-          });
-
-          await this.prisma.memoryEvent.create({
-            data: {
-              learnerId: dto.learnerId,
-              turnId: tutorTurn.id,
-              reason: 'LLM detected misconception',
-              changes: { newMisconception: desc, conceptId },
-            },
-          });
-        }
-      }
-    }
-
-    return {
-      reply,
-      conceptsDiscussed: relevantContext.map((c) => c.name),
-      memoryMutations: mutations,
-    };
+    return { reply: answer.reply, changes };
   }
 
-  async getHistory(sessionId: string) {
+  getHistory(sessionId: string) {
     return this.prisma.turn.findMany({
       where: { sessionId },
       orderBy: { createdAt: 'asc' },
     });
+  }
+
+  private async findConcepts(
+    sessionId: string,
+    message: string,
+  ): Promise<FoundConcept[]> {
+    const [found, discussed] = await Promise.all([
+      this.knowledge.searchConcepts(message),
+      this.knowledge.conceptsInSession(sessionId),
+    ]);
+    const unique = new Map([...found, ...discussed].map((c) => [c.id, c]));
+    return [...unique.values()].slice(0, 6);
+  }
+
+  private async recentMessages(sessionId: string): Promise<ChatMessage[]> {
+    const turns = await this.prisma.turn.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_TURNS,
+    });
+    return turns.reverse().map((t) => ({
+      role: t.role === 'TUTOR' ? 'assistant' : 'user',
+      content: t.content,
+    }));
   }
 }
