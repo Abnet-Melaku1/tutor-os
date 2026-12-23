@@ -19,8 +19,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TutorOS | Calculus Study Session",
-  description: "Your personalized, memory-augmented AI tutor",
+  title: "TutorOS",
+  description: "An AI tutor that remembers what you got wrong last time",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
