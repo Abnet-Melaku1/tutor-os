@@ -39,7 +39,7 @@ export default function QueuePage() {
           <div className="mb-20 max-w-2xl mt-4">
             <h2 className="font-tutor-voice text-tutor-voice text-on-surface italic opacity-90 leading-relaxed">
               {isLoading || error ? 'Review Queue' : queue.length > 0
-                ? `${queue.length} idea${queue.length > 1 ? 's are' : ' is'} about to slip — a few minutes brings them back.`
+                ? `${queue.length} idea${queue.length > 1 ? 's are' : ' is'} about to slip — a few minutes brings ${queue.length > 1 ? 'them' : 'it'} back.`
                 : `Your mind is sharp. No immediate review needed.`}
             </h2>
           </div>
