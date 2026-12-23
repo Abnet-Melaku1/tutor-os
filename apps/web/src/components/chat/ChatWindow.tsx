@@ -1,6 +1,5 @@
 'use client';
 import React, { useState } from 'react';
-import { Send, Sparkles } from 'lucide-react';
 import { useChatStore } from '../../store/chat';
 import { MessageBubble } from './MessageBubble';
 
@@ -56,53 +55,62 @@ export function ChatWindow() {
   };
 
   return (
-    <div className="flex flex-col h-full w-full glass-panel rounded-xl overflow-hidden relative">
-      {/* Header */}
-      <div className="h-16 border-b border-white/10 flex items-center px-6 bg-black/20">
-        <Sparkles className="text-accent mr-3" size={24} />
-        <h2 className="text-lg font-heading font-semibold text-foreground/90">TutorOS Chat</h2>
-      </div>
-
+    <div className="flex flex-col h-full w-full relative">
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-6 scroll-smooth">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6 scroll-smooth scrolling-hide">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-foreground/40">
-            <Sparkles size={48} className="mb-4 opacity-20" />
-            <p className="font-sans">Say hello to begin your learning session</p>
+          <div className="h-full flex flex-col items-center justify-center text-on-surface-variant">
+            <p className="font-tutor-voice text-tutor-voice italic text-center">
+              "Welcome back. Let's make sure that's solid before we move forward."
+            </p>
           </div>
         ) : (
-          messages.map(msg => <MessageBubble key={msg.id} message={msg} />)
+          <div className="space-y-12">
+            {messages.map(msg => <MessageBubble key={msg.id} message={msg} />)}
+          </div>
         )}
         
         {isTyping && (
-          <div className="flex justify-start mb-6">
-            <div className="glass px-5 py-3 rounded-2xl rounded-tl-sm flex items-center space-x-2">
-              <div className="w-2 h-2 bg-accent/60 rounded-full animate-bounce" />
-              <div className="w-2 h-2 bg-accent/60 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-              <div className="w-2 h-2 bg-accent/60 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }} />
+          <div className="flex justify-start mt-12 mb-6 fade-in">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-outline rounded-full animate-pulse" />
+              <div className="w-2 h-2 bg-outline rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
+              <div className="w-2 h-2 bg-outline rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
             </div>
           </div>
         )}
       </div>
 
       {/* Input Area */}
-      <div className="p-4 bg-black/20 border-t border-white/10">
-        <form onSubmit={handleSend} className="relative flex items-center">
-          <input
-            type="text"
+      <div className="pt-6 mt-auto">
+        <form onSubmit={handleSend} className="relative flex items-center shadow-lg">
+          <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask me anything..."
-            className="w-full bg-white/5 border border-white/10 rounded-full pl-6 pr-14 py-4 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-sans"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend(e);
+              }
+            }}
+            placeholder="Type your intuition here..."
+            className="w-full bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-0 rounded-lg p-6 font-body-lg text-on-surface placeholder:text-outline-variant transition-all duration-300 resize-none min-h-[100px]"
+            rows={3}
           />
           <button 
             type="submit" 
             disabled={!input.trim()}
-            className="absolute right-2 p-2 bg-primary hover:bg-primary/80 disabled:bg-white/10 disabled:text-white/30 text-white rounded-full transition-colors flex items-center justify-center"
+            className="absolute right-4 bottom-4 px-6 py-2 bg-primary hover:bg-primary-container disabled:bg-surface-container-high disabled:text-outline text-on-primary font-bold rounded-lg transition-colors flex items-center justify-center"
           >
-            <Send size={18} className="ml-1" />
+            Share thought
           </button>
         </form>
+        
+        {/* Nudge / Hint area like in the mockup */}
+        <div className="flex items-center gap-1 mt-3 text-outline hover:text-primary transition-colors cursor-pointer w-max">
+          <span className="material-symbols-outlined text-[18px]">lightbulb</span>
+          <span className="font-label-md text-label-md">Need a nudge?</span>
+        </div>
       </div>
     </div>
   );
