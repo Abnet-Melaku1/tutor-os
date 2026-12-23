@@ -1,175 +1,180 @@
-import { PrismaClient, MasteryLevel, MisconceptionStatus, Role } from '@prisma/client';
-import { Pool } from 'pg';
+import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '@prisma/client';
 
-const connectionString = `${process.env.DATABASE_URL}`;
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
-const prisma = new PrismaClient({ adapter });
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+// The web app opens this learner when someone clicks "Try the demo"
+const LEARNER_ID = 'c7460613-392e-48d6-8cc3-0deb1ae3e933';
+const SESSION_ID = 'demo-earlier-session';
+
+const concepts = [
+  {
+    id: 'concept-limits-1234',
+    name: 'Limits & Continuity',
+    description:
+      'What value a function approaches near a point, and whether its graph has breaks.',
+    needs: [],
+  },
+  {
+    id: 'concept-derivatives-1234',
+    name: 'Derivatives',
+    description:
+      'The rate of change of a function, or the slope of its tangent line.',
+    needs: ['concept-limits-1234'],
+  },
+  {
+    id: 'concept-powerrule-1234',
+    name: 'Power Rule',
+    description:
+      'The derivative of x^n is n times x^(n-1). Differentiate powers like x squared or x cubed.',
+    needs: ['concept-derivatives-1234'],
+  },
+  {
+    id: 'concept-chainrule-1234',
+    name: 'Chain Rule',
+    description:
+      'The derivative of a function inside another, such as sin(3x): outer derivative times inner derivative.',
+    needs: ['concept-powerrule-1234'],
+  },
+  {
+    id: 'concept-integrals-1234',
+    name: 'Indefinite Integrals',
+    description:
+      'Integration reverses differentiation. The integral, or antiderivative, always includes a constant + C.',
+    needs: ['concept-powerrule-1234'],
+  },
+];
 
 async function main() {
-  console.log('Starting seed...');
-
-  const fixedLearnerId = 'c7460613-392e-48d6-8cc3-0deb1ae3e933';
-  const fixedSessionId = 'session-1234-5678-9012-345678901234';
-
-  // Create a Learner
-  const learner = await prisma.learner.upsert({
-    where: { id: fixedLearnerId },
-    update: {},
-    create: {
-      id: fixedLearnerId,
-      name: 'Scholar',
-      profile: {
-        pedagogicalPreferences: [
-          'Prefers geometric explanations over algebraic formulas.',
-          'Benefits from historical context before learning theories.',
-          'Requires firm nudging on review schedules.'
-        ],
-        currentFocus: 'Mastering the foundational principles of calculus before moving to multi-variable.'
-      }
-    }
-  });
-
-  console.log(`Created/Found Learner: ${learner.id}`);
-
-  // Create Concepts
-  const conceptCalculus = await prisma.concept.upsert({
-    where: { id: 'concept-calculus-1234' },
-    update: {},
-    create: {
-      id: 'concept-calculus-1234',
-      name: 'Calculus Fundamentals',
-      description: 'The mathematical study of continuous change.',
-    }
-  });
-  const conceptLimits = await prisma.concept.upsert({
-    where: { id: 'concept-limits-1234' },
-    update: {},
-    create: {
-      id: 'concept-limits-1234',
-      name: 'Limits & Continuity',
-      description: 'The foundation of calculus, describing the behavior of a function near a point.',
-    }
-  });
-  const conceptDerivatives = await prisma.concept.upsert({
-    where: { id: 'concept-derivatives-1234' },
-    update: {},
-    create: {
-      id: 'concept-derivatives-1234',
-      name: 'Derivatives',
-      description: 'The rate of change of a function with respect to a variable.',
-    }
-  });
-  const conceptChainRule = await prisma.concept.upsert({
-    where: { id: 'concept-chainrule-1234' },
-    update: {},
-    create: {
-      id: 'concept-chainrule-1234',
-      name: 'Chain Rule (Trig Functions)',
-      description: 'A formula for computing the derivative of the composition of two or more functions.',
-    }
-  });
-  const conceptThermo = await prisma.concept.upsert({
-    where: { id: 'concept-thermo-1234' },
-    update: {},
-    create: {
-      id: 'concept-thermo-1234',
-      name: 'Thermodynamics (First Law)',
-      description: 'Energy cannot be created or destroyed, only transformed.',
-    }
-  });
-  const conceptRhetoric = await prisma.concept.upsert({
-    where: { id: 'concept-rhetoric-1234' },
-    update: {},
-    create: {
-      id: 'concept-rhetoric-1234',
-      name: 'Rhetorical Triangle',
-      description: 'Ethos, Pathos, Logos.',
-    }
-  });
-
-  // Create Relationships (ignore conflicts)
-  try {
-    await prisma.conceptPrerequisite.createMany({
-      data: [
-        { conceptId: conceptLimits.id, prerequisiteId: conceptCalculus.id },
-        { conceptId: conceptDerivatives.id, prerequisiteId: conceptLimits.id },
-        { conceptId: conceptChainRule.id, prerequisiteId: conceptDerivatives.id },
-      ],
-      skipDuplicates: true
-    });
-  } catch(e) {}
-
-  // Create KnowledgeStates
-  try {
-    await prisma.knowledgeState.createMany({
-      data: [
-        { learnerId: learner.id, conceptId: conceptLimits.id, mastery: MasteryLevel.MASTERED },
-        { learnerId: learner.id, conceptId: conceptThermo.id, mastery: MasteryLevel.MASTERED },
-        { learnerId: learner.id, conceptId: conceptRhetoric.id, mastery: MasteryLevel.MASTERED },
-        { learnerId: learner.id, conceptId: conceptChainRule.id, mastery: MasteryLevel.FADING, dueAt: new Date(Date.now() - 86400000) },
-        { learnerId: learner.id, conceptId: conceptDerivatives.id, mastery: MasteryLevel.LEARNING, dueAt: new Date(Date.now() - 3600000) },
-      ],
-      skipDuplicates: true
-    });
-  } catch(e) {}
-
-  // Create Misconceptions (idempotent setup is tricky with createMany and string IDs, we'll just not recreate if they exist)
-  const existingMisconceptions = await prisma.misconception.findMany({ where: { learnerId: learner.id } });
-  if (existingMisconceptions.length === 0) {
-    await prisma.misconception.create({
-      data: {
-        learnerId: learner.id,
-        conceptId: conceptCalculus.id,
-        description: 'Consistently forgets the constant of integration (+C) on indefinite integrals.',
-        status: MisconceptionStatus.ACTIVE
-      }
-    });
-    await prisma.misconception.create({
-      data: {
-        learnerId: learner.id,
-        conceptId: conceptRhetoric.id,
-        description: 'Confuses correlation with causation in historical analysis texts.',
-        status: MisconceptionStatus.ACTIVE
-      }
+  for (const { id, name, description } of concepts) {
+    await prisma.concept.upsert({
+      where: { id },
+      update: { name, description },
+      create: { id, name, description },
     });
   }
+  await prisma.conceptPrerequisite.createMany({
+    data: concepts.flatMap((c) =>
+      c.needs.map((prerequisiteId) => ({ conceptId: c.id, prerequisiteId })),
+    ),
+    skipDuplicates: true,
+  });
 
-  // Create Session with some turns
-  const session = await prisma.session.upsert({
-    where: { id: fixedSessionId },
+  await prisma.learner.upsert({
+    where: { id: LEARNER_ID },
     update: {},
     create: {
-      id: fixedSessionId,
-      learnerId: learner.id,
-    }
+      id: LEARNER_ID,
+      name: 'Demo learner',
+      profile: {
+        pedagogicalPreferences: ['Prefers pictures and graphs over formulas.'],
+        currentFocus: 'Getting comfortable with integrals.',
+      },
+    },
   });
 
-  await prisma.turn.create({
-    data: {
-      sessionId: session.id,
-      role: Role.LEARNER,
-      content: 'I am struggling with the chain rule.'
-    }
-  });
-  await prisma.turn.create({
-    data: {
-      sessionId: session.id,
-      role: Role.TUTOR,
-      content: 'Let\'s break it down. What does the chain rule state?'
-    }
-  });
+  if (await prisma.session.findUnique({ where: { id: SESSION_ID } })) {
+    console.log('Demo history already exists, nothing to add.');
+    return;
+  }
 
-  console.log('Seed finished successfully.');
+  // One earlier session, so the tutor has something real to remember
+  const metAt = daysAgo(3);
+  const integrals = 'concept-integrals-1234';
+  const answer = 'The integral of 2x is x squared.';
+
+  await prisma.$transaction(async (tx) => {
+    await tx.session.create({
+      data: { id: SESSION_ID, learnerId: LEARNER_ID, startedAt: metAt },
+    });
+    const turn = await tx.turn.create({
+      data: {
+        sessionId: SESSION_ID,
+        role: 'LEARNER',
+        content: answer,
+        createdAt: metAt,
+        concepts: { create: { conceptId: integrals } },
+      },
+    });
+    await tx.turn.create({
+      data: {
+        sessionId: SESSION_ID,
+        role: 'TUTOR',
+        content:
+          'Close! Now differentiate x squared + 5. What does that tell you about your answer?',
+        createdAt: new Date(metAt.getTime() + 1000),
+      },
+    });
+    const mistake = await tx.misconception.create({
+      data: {
+        learnerId: LEARNER_ID,
+        conceptId: integrals,
+        description: 'Leaves out the constant + C in indefinite integrals.',
+        firstSeenAt: metAt,
+        lastSeenAt: metAt,
+      },
+    });
+    await tx.memoryEvent.create({
+      data: {
+        learnerId: LEARNER_ID,
+        turnId: turn.id,
+        createdAt: metAt,
+        reason: `New mistake: ${mistake.description}`,
+        changes: {
+          misconceptionId: mistake.id,
+          conceptId: integrals,
+          quote: answer,
+        },
+      },
+    });
+    await tx.knowledgeState.createMany({
+      data: [
+        {
+          learnerId: LEARNER_ID,
+          conceptId: 'concept-limits-1234',
+          mastery: 'MASTERED',
+          confidence: 0.82,
+          stability: 8,
+          evidenceCount: 4,
+          lastReviewedAt: metAt,
+          dueAt: daysAgo(-5),
+        },
+        {
+          learnerId: LEARNER_ID,
+          conceptId: 'concept-powerrule-1234',
+          mastery: 'MASTERED',
+          confidence: 0.73,
+          stability: 4,
+          evidenceCount: 3,
+          lastReviewedAt: daysAgo(5),
+          dueAt: daysAgo(1),
+        },
+        {
+          learnerId: LEARNER_ID,
+          conceptId: integrals,
+          mastery: 'LEARNING',
+          confidence: 0,
+          stability: 1,
+          evidenceCount: 1,
+          lastReviewedAt: metAt,
+          dueAt: daysAgo(2),
+        },
+      ],
+      skipDuplicates: true,
+    });
+  });
+  console.log('Demo learner is ready.');
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .finally(() => prisma.$disconnect());
