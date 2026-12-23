@@ -17,7 +17,8 @@ export class TutorService {
   // Inject KnowledgeService to use our RAG pipeline
   constructor(
     private readonly knowledgeService: KnowledgeService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
   ) {
     const apiKey = this.configService.get<string>('OPENAI_API_KEY');
     if (apiKey) {
@@ -33,11 +34,20 @@ export class TutorService {
   async processTurn(dto: ProcessTurnDto) {
     this.logger.log(`Processing turn for session ${dto.sessionId}: "${dto.message}"`);
 
-    // 1. Semantic Retrieval
-    const relevantContext = await this.knowledgeService.retrieveRelevantConcepts(dto.message);
-    const contextString = relevantContext.map(c => `- ${c.name}: ${c.description}`).join('\n');
+    // 1. Save Learner's Turn
+    await this.prisma.turn.create({
+      data: {
+        sessionId: dto.sessionId,
+        role: 'LEARNER',
+        content: dto.message,
+      }
+    });
 
-    // 2. LLM Call
+    // 2. Semantic Retrieval
+    const relevantContext = await this.knowledgeService.retrieveRelevantConcepts(dto.message);
+    const contextString = relevantContext.map(c => `- [ID: ${c.id}] ${c.name}: ${c.description}`).join('\n');
+
+    // 3. LLM Call
     let reply = 'This is a simulated tutor response. (LLM integration pending - OPENAI_API_KEY not set)';
     let mutations = { masteredConcepts: [], misconceptions: [] };
 
@@ -52,11 +62,11 @@ export class TutorService {
               content: `You are an adaptive AI tutor. You must respond in JSON format with the following structure:
 {
   "reply": "Your conversational response to the student. Ask guiding questions, do not just give the answer.",
-  "masteredConcepts": ["Concept 1", "Concept 2"],
+  "masteredConcepts": ["Concept ID 1", "Concept ID 2"],
   "misconceptions": ["Misconception A"]
 }
 
-Use the following relevant curriculum concepts as context:
+Use the following relevant curriculum concepts as context. When returning masteredConcepts, provide their IDs:
 ${contextString}`
             },
             {
@@ -82,13 +92,91 @@ ${contextString}`
       }
     }
     
-    // 3. Memory Mutations (Store in DB in future iteration)
-    // TODO: Use Prisma to save \`mutations.masteredConcepts\` and \`mutations.misconceptions\`
+    // 4. Save Tutor's Turn
+    const tutorTurn = await this.prisma.turn.create({
+      data: {
+        sessionId: dto.sessionId,
+        role: 'TUTOR',
+        content: reply,
+        concepts: {
+          create: relevantContext.map(c => ({
+            concept: { connect: { id: c.id } }
+          }))
+        }
+      }
+    });
+
+    // 5. Memory Mutations
+    // Update Mastery for masteredConcepts
+    if (mutations.masteredConcepts.length > 0) {
+      for (const conceptId of mutations.masteredConcepts) {
+        try {
+          await this.prisma.knowledgeState.upsert({
+            where: {
+              learnerId_conceptId: { learnerId: dto.learnerId, conceptId }
+            },
+            update: { mastery: 'MASTERED' },
+            create: {
+              learnerId: dto.learnerId,
+              conceptId,
+              mastery: 'MASTERED',
+              confidence: 1.0,
+            }
+          });
+
+          // Log memory event
+          await this.prisma.memoryEvent.create({
+            data: {
+              learnerId: dto.learnerId,
+              turnId: tutorTurn.id,
+              reason: 'LLM detected mastery of concept',
+              changes: { masteredConceptId: conceptId }
+            }
+          });
+        } catch (err) {
+          this.logger.warn(`Failed to update mastery for concept ID ${conceptId}`, err);
+        }
+      }
+    }
+
+    // Insert new misconceptions
+    if (mutations.misconceptions.length > 0) {
+      // Just pick the first relevant concept for the misconception
+      const conceptId = relevantContext.length > 0 ? relevantContext[0].id : null;
+      if (conceptId) {
+        for (const desc of mutations.misconceptions) {
+          await this.prisma.misconception.create({
+            data: {
+              learnerId: dto.learnerId,
+              conceptId,
+              description: desc,
+              status: 'ACTIVE'
+            }
+          });
+          
+          await this.prisma.memoryEvent.create({
+            data: {
+              learnerId: dto.learnerId,
+              turnId: tutorTurn.id,
+              reason: 'LLM detected misconception',
+              changes: { newMisconception: desc, conceptId }
+            }
+          });
+        }
+      }
+    }
 
     return {
       reply,
       conceptsDiscussed: relevantContext.map(c => c.name),
       memoryMutations: mutations
     };
+  }
+
+  async getHistory(sessionId: string) {
+    return this.prisma.turn.findMany({
+      where: { sessionId },
+      orderBy: { createdAt: 'asc' },
+    });
   }
 }
