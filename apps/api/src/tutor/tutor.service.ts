@@ -1,6 +1,7 @@
 import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { KnowledgeService } from '../knowledge/knowledge.service';
+import { PrismaService } from '../prisma/prisma.service';
 import OpenAI from 'openai';
 
 export interface ProcessTurnDto {
