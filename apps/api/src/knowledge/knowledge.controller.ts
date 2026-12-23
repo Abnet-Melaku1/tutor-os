@@ -2,7 +2,6 @@ import { Controller, Post, Get, Param, UseInterceptors, UploadedFile, BadRequest
 import { FileInterceptor } from '@nestjs/platform-express';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { Express } from 'express';
 import { KnowledgeService } from './knowledge.service';
 
 @Controller('knowledge')
