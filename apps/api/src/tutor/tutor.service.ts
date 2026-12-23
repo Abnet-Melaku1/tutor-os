@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { PrismaService } from '../prisma/prisma.service';
 import OpenAI from 'openai';
+import { parseTutorReply, type TutorReply } from './tutor-reply';
 
 export interface ProcessTurnDto {
   sessionId: string;
@@ -62,7 +63,10 @@ export class TutorService {
     // 3. LLM Call
     let reply =
       'This is a simulated tutor response. (LLM integration pending - OPENAI_API_KEY not set)';
-    let mutations = { masteredConcepts: [], misconceptions: [] };
+    let mutations: Omit<TutorReply, 'reply'> = {
+      masteredConcepts: [],
+      misconceptions: [],
+    };
 
     if (this.openai) {
       try {
@@ -92,11 +96,11 @@ ${contextString}`,
 
         const content = response.choices[0].message.content;
         if (content) {
-          const parsed = JSON.parse(content);
-          reply = parsed.reply || 'I encountered an error forming a response.';
+          const parsed = parseTutorReply(content);
+          reply = parsed.reply;
           mutations = {
-            masteredConcepts: parsed.masteredConcepts || [],
-            misconceptions: parsed.misconceptions || [],
+            masteredConcepts: parsed.masteredConcepts,
+            misconceptions: parsed.misconceptions,
           };
         }
       } catch (err) {
