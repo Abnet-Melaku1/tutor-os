@@ -1,18 +1,19 @@
 "use client";
 
-import * as React from "react";
 import { useTheme } from "next-themes";
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
 
+  // The server cannot know the theme, so CSS picks which icon to show
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="material-symbols-outlined text-primary scale-95 active:transition-transform hover:bg-surface-variant p-2 rounded-full"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      className="text-primary hover:bg-surface-variant p-2 rounded-full"
       title="Toggle theme"
     >
-      {theme === "dark" ? "light_mode" : "dark_mode"}
+      <span className="material-symbols-outlined block dark:hidden" aria-hidden="true">dark_mode</span>
+      <span className="material-symbols-outlined hidden dark:block" aria-hidden="true">light_mode</span>
     </button>
   );
 }
