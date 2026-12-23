@@ -20,7 +20,6 @@
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
-    "@nestjs/bullmq": "^11.0.5",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
@@ -28,8 +27,6 @@
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
     "@tutor-os/schemas": "workspace:*",
-    "bullmq": "^6.1.1",
-    "ioredis": "^6.2.0",
     "openai": "^7.4.0",
     "pg": "^8.23.0",
     "reflect-metadata": "^0.2.2",
@@ -44,7 +41,6 @@
     "@nestjs/testing": "^11.0.1",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
-    "@types/multer": "^2.2.0",
     "@types/node": "^22.10.7",
     "@types/pg": "^8.21.0",
     "@types/supertest": "^6.0.2",
