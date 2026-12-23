@@ -4,16 +4,21 @@ describe('parseTutorReply', () => {
   it('fills in empty lists when the model leaves them out', () => {
     expect(parseTutorReply('{"reply":"What do you notice?"}')).toEqual({
       reply: 'What do you notice?',
-      masteredConcepts: [],
-      misconceptions: [],
+      assessments: [],
+      newMisconceptions: [],
+      repeatedMisconceptionIds: [],
+      resolvedMisconceptionIds: [],
     });
   });
 
   it.each([
     ['text that is not JSON', 'Sure! Here is the answer'],
-    ['a missing reply', '{"masteredConcepts":[]}'],
+    ['a missing reply', '{"assessments":[]}'],
     ['an empty reply', '{"reply":"  "}'],
-    ['lists of the wrong type', '{"reply":"Hi","misconceptions":[{"a":1}]}'],
+    [
+      'a grade that is not correct or incorrect',
+      '{"reply":"Hi","assessments":[{"conceptId":"a","outcome":"mastered","quote":"x"}]}',
+    ],
   ])('rejects %s', (_name, content) => {
     expect(() => parseTutorReply(content)).toThrow();
   });
