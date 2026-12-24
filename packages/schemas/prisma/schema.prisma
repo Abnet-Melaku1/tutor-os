@@ -48,8 +48,8 @@ model Concept {
   id              String             @id @default(uuid())
   name            String
   description     String?
-  // Embeddings for RAG (Requires pgvector)
-  embedding       Unsupported("vector(1536)")?
+  // The size must match the local model that writes it (all-MiniLM-L6-v2)
+  embedding       Unsupported("vector(384)")?
   
   // DAG Relationships
   prerequisites   ConceptPrerequisite[] @relation("Prerequisite")
