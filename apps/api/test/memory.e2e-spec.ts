@@ -6,7 +6,7 @@ import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TutorModel, type ChatMessage } from '../src/tutor/tutor-model';
-import { parseTutorReply } from '../src/tutor/tutor-reply';
+import { tutorReplySchema } from '../src/tutor/tutor-reply';
 
 // Runs on a real database with a scripted model. Everything it creates belongs
 // to its own learner and concept, which are removed at the end.
@@ -56,7 +56,7 @@ describe('Tutor memory (e2e)', () => {
   };
 
   const say = (sessionId: string, message: string, answer: object) => {
-    model.ask.mockResolvedValueOnce(parseTutorReply(JSON.stringify(answer)));
+    model.ask.mockResolvedValueOnce(tutorReplySchema.parse(answer));
     return request(app.getHttpServer())
       .post('/tutor/chat')
       .send({ sessionId, learnerId, message });
@@ -153,10 +153,7 @@ describe('Tutor memory (e2e)', () => {
     await say(session, 'Hello', { reply: 'Hi, where shall we start?' });
     await say(session, 'With zorbification', { reply: 'Good choice.' });
 
-    const [, messages] = model.ask.mock.calls[1] as [
-      string,
-      ChatMessage[],
-    ];
+    const [, messages] = model.ask.mock.calls[1] as [string, ChatMessage[]];
     expect(messages).toEqual([
       { role: 'user', content: 'Hello' },
       { role: 'assistant', content: 'Hi, where shall we start?' },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // The model can return anything, so its answer is checked before we store it.
-const tutorReplySchema = z.object({
+export const tutorReplySchema = z.object({
   reply: z.string().trim().min(1),
   assessments: z
     .array(
@@ -26,7 +26,3 @@ const tutorReplySchema = z.object({
 });
 
 export type TutorReply = z.infer<typeof tutorReplySchema>;
-
-export function parseTutorReply(content: string): TutorReply {
-  return tutorReplySchema.parse(JSON.parse(content));
-}

@@ -1,8 +1,8 @@
-import { parseTutorReply } from './tutor-reply';
+import { tutorReplySchema } from './tutor-reply';
 
-describe('parseTutorReply', () => {
+describe('tutorReplySchema', () => {
   it('fills in empty lists when the model leaves them out', () => {
-    expect(parseTutorReply('{"reply":"What do you notice?"}')).toEqual({
+    expect(tutorReplySchema.parse({ reply: 'What do you notice?' })).toEqual({
       reply: 'What do you notice?',
       assessments: [],
       newMisconceptions: [],
@@ -12,14 +12,17 @@ describe('parseTutorReply', () => {
   });
 
   it.each([
-    ['text that is not JSON', 'Sure! Here is the answer'],
-    ['a missing reply', '{"assessments":[]}'],
-    ['an empty reply', '{"reply":"  "}'],
+    ['text instead of an object', 'Sure! Here is the answer'],
+    ['a missing reply', { assessments: [] }],
+    ['an empty reply', { reply: '  ' }],
     [
       'a grade that is not correct or incorrect',
-      '{"reply":"Hi","assessments":[{"conceptId":"a","outcome":"mastered","quote":"x"}]}',
+      {
+        reply: 'Hi',
+        assessments: [{ conceptId: 'a', outcome: 'mastered', quote: 'x' }],
+      },
     ],
   ])('rejects %s', (_name, content) => {
-    expect(() => parseTutorReply(content)).toThrow();
+    expect(() => tutorReplySchema.parse(content)).toThrow();
   });
 });
