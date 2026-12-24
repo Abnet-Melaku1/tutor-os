@@ -106,8 +106,8 @@ describe('Tutor memory (e2e)', () => {
       resolvedMisconceptionIds: [mistake.id],
     }).expect(200);
 
-    const [messages] = model.ask.mock.calls[1] as [ChatMessage[]];
-    expect(messages[0].content).toContain('Thinks it doubles');
+    const [instructions] = model.ask.mock.calls[1] as [string];
+    expect(instructions).toContain('Thinks it doubles');
     expect(res.body).toEqual({
       reply: 'Exactly.',
       changes: [
@@ -153,8 +153,11 @@ describe('Tutor memory (e2e)', () => {
     await say(session, 'Hello', { reply: 'Hi, where shall we start?' });
     await say(session, 'With zorbification', { reply: 'Good choice.' });
 
-    const [messages] = model.ask.mock.calls[1] as [ChatMessage[]];
-    expect(messages.slice(1)).toEqual([
+    const [, messages] = model.ask.mock.calls[1] as [
+      string,
+      ChatMessage[],
+    ];
+    expect(messages).toEqual([
       { role: 'user', content: 'Hello' },
       { role: 'assistant', content: 'Hi, where shall we start?' },
       { role: 'user', content: 'With zorbification' },

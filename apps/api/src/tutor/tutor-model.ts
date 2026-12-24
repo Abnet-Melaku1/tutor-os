@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 import { parseTutorReply, type TutorReply } from './tutor-reply';
 
 export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: 'user' | 'assistant';
   content: string;
 }
 
@@ -19,7 +19,10 @@ export class TutorModel {
     this.model = config.get<string>('OPENAI_MODEL') || 'gpt-4o';
   }
 
-  async ask(messages: ChatMessage[]): Promise<TutorReply> {
+  async ask(
+    instructions: string,
+    messages: ChatMessage[],
+  ): Promise<TutorReply> {
     if (!this.client) {
       throw new ServiceUnavailableException(
         'The tutor is offline: OPENAI_API_KEY is not set.',
@@ -28,7 +31,7 @@ export class TutorModel {
     const response = await this.client.chat.completions.create({
       model: this.model,
       response_format: { type: 'json_object' },
-      messages,
+      messages: [{ role: 'system', content: instructions }, ...messages],
     });
     return parseTutorReply(response.choices[0]?.message.content ?? '');
   }

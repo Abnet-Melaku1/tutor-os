@@ -53,8 +53,7 @@ export class TutorService {
 
     let answer: TutorReply;
     try {
-      answer = await this.model.ask([
-        { role: 'system', content: buildTutorPrompt(concepts, memory) },
+      answer = await this.model.ask(buildTutorPrompt(concepts, memory), [
         ...earlier,
         { role: 'user', content: message },
       ]);
