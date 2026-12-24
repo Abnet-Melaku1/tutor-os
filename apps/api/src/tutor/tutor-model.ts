@@ -1,6 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { tutorReplySchema, type TutorReply } from './tutor-reply';
 
@@ -11,13 +15,14 @@ export interface ChatMessage {
 
 @Injectable()
 export class TutorModel {
+  private readonly logger = new Logger(TutorModel.name);
   private readonly client: Anthropic | null;
   private readonly model: string;
 
   constructor(config: ConfigService) {
     const apiKey = config.get<string>('ANTHROPIC_API_KEY');
     this.client = apiKey ? new Anthropic({ apiKey, timeout: 60_000 }) : null;
-    this.model = config.get<string>('ANTHROPIC_MODEL') || 'claude-opus-5-6';
+    this.model = config.get<string>('ANTHROPIC_MODEL') || 'claude-haiku-5-5';
   }
 
   async ask(
@@ -29,19 +34,20 @@ export class TutorModel {
         'The tutor is offline: ANTHROPIC_API_KEY is not set.',
       );
     }
-    const response = await this.client.beta.messages.parse({
+    const response = await this.client.messages.parse({
       model: this.model,
-      max_tokens: 16000,
+      max_tokens: 4000,
       system: instructions,
       messages,
       output_config: {
-        effort: 'medium',
-        format: betaZodOutputFormat(tutorReplySchema),
+        effort: 'low',
+        format: zodOutputFormat(tutorReplySchema),
       },
-      // If the model declines a message, another Claude model answers it
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
     });
+    const { input_tokens, output_tokens } = response.usage;
+    this.logger.log(
+      `${response.model}: ${input_tokens} tokens in, ${output_tokens} out`,
+    );
     if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
       throw new Error(`No usable reply: ${response.stop_reason}`);
     }
