@@ -24,13 +24,12 @@ ${list(memory.states.map((s) => `- ${s.concept.name}: ${s.mastery.toLowerCase()}
 PREFERENCES
 ${memory.profile ? JSON.stringify(memory.profile) : 'none'}
 
-Answer with JSON only:
-{
-  "reply": "what you say to the learner",
-  "assessments": [{"conceptId": "id from CONCEPTS", "outcome": "correct or incorrect", "quote": "exact words from their latest message"}],
-  "newMisconceptions": [{"conceptId": "id from CONCEPTS", "description": "the mistake in one sentence", "quote": "exact words from their latest message"}],
-  "repeatedMisconceptionIds": ["id from OPEN MISTAKES they just made again"],
-  "resolvedMisconceptionIds": ["id from OPEN MISTAKES they just showed they understand"]
-}
+Fill in your answer like this:
+- reply: what you say to the learner
+- assessments: a grade for each concept from CONCEPTS they answered on
+- newMisconceptions: a mistake that is not in OPEN MISTAKES yet, described in one sentence
+- repeatedMisconceptionIds: ids from OPEN MISTAKES they just made again
+- resolvedMisconceptionIds: ids from OPEN MISTAKES they just showed they understand
+Every quote must be exact words from their latest message.
 Only assess an actual answer or claim in their latest message. Leave the lists empty for questions, greetings or "I don't know".`;
 }
