@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { TextEmbedder } from '../src/knowledge/text-embedder';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { TutorModel, type ChatMessage } from '../src/tutor/tutor-model';
 import { tutorReplySchema } from '../src/tutor/tutor-reply';
@@ -22,6 +23,9 @@ describe('Tutor memory (e2e)', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(TutorModel)
       .useValue(model)
+      // Never writes made-up numbers to the concepts already in the database
+      .overrideProvider(TextEmbedder)
+      .useValue({ embed: () => Promise.reject(new Error('offline')) })
       .compile();
     app = module.createNestApplication();
     await app.init();

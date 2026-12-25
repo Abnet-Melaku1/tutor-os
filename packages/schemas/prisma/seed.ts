@@ -53,6 +53,11 @@ const concepts = [
 
 async function main() {
   for (const { id, name, description } of concepts) {
+    // New text needs new numbers; the API fills them in when it starts
+    await prisma.$executeRaw`
+      UPDATE "Concept" SET embedding = NULL
+      WHERE id = ${id}
+        AND (name, description) IS DISTINCT FROM (${name}, ${description})`;
     await prisma.concept.upsert({
       where: { id },
       update: { name, description },
