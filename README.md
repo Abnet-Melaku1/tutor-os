@@ -24,8 +24,8 @@ The AI does not decide what a student knows. It only grades answers, and code do
 
 - **Every claim needs a quote.** The model must quote the student's exact words. If the words are not
   in their message, the claim is dropped.
-- **Mastery is earned.** It takes at least three graded answers and enough confidence. A wrong answer
-  takes mastery away.
+- **Mastery is earned.** It takes at least three correct answers, each given when a review is due, so
+  repeating an answer in one sitting does not count. A wrong answer takes mastery away.
 - **Knowledge fades.** Each correct answer doubles the time until the next review. Mastered ideas past
   that date show as fading.
 - **Every change has a reason.** Each update is stored with the message that caused it.

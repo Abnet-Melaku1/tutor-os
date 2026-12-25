@@ -8,14 +8,34 @@ import {
 } from './evidence';
 
 const now = new Date('2026-12-23T12:00:00Z');
+
+// Each answer comes on the day its review is due
 const after = (...outcomes: Outcome[]) =>
-  outcomes.reduce<ConceptMemory>((m, o) => applyEvidence(m, o, now), UNSEEN);
+  outcomes.reduce<ConceptMemory>(
+    (m, o) => applyEvidence(m, o, m.dueAt ?? now),
+    UNSEEN,
+  );
 
 describe('applyEvidence', () => {
   it('needs three correct answers before a concept is mastered', () => {
     expect(after('correct').mastery).toBe('LEARNING');
     expect(after('correct', 'correct').mastery).toBe('LEARNING');
     expect(after('correct', 'correct', 'correct').mastery).toBe('MASTERED');
+  });
+
+  it('does not count correct answers repeated before the review is due', () => {
+    const first = applyEvidence(UNSEEN, 'correct', now);
+    const minuteLater = new Date(now.getTime() + 60_000);
+
+    const repeated = applyEvidence(first, 'correct', minuteLater);
+
+    expect(repeated).toEqual({ ...first, lastReviewedAt: minuteLater });
+  });
+
+  it('counts a wrong answer even before the review is due', () => {
+    const mastered = after('correct', 'correct', 'correct');
+
+    expect(applyEvidence(mastered, 'incorrect', now).mastery).toBe('LEARNING');
   });
 
   it('takes mastery away after a wrong answer', () => {

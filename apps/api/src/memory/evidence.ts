@@ -12,6 +12,7 @@ export interface ConceptMemory {
   /** Days until the learner is expected to have half forgotten the concept. */
   stability: number;
   evidenceCount: number;
+  dueAt: Date | null;
 }
 
 export const UNSEEN: ConceptMemory = {
@@ -19,11 +20,14 @@ export const UNSEEN: ConceptMemory = {
   confidence: 0,
   stability: 0,
   evidenceCount: 0,
+  dueAt: null,
 };
 
 /**
  * Works out what one checked answer does to a concept. The model only grades
- * the answer; these rules decide when a concept counts as mastered.
+ * the answer; these rules decide when a concept counts as mastered. Repeating
+ * a right answer before its review is due shows short-term recall, not lasting
+ * knowledge, so only the last-reviewed date changes.
  */
 export function applyEvidence(
   memory: ConceptMemory,
@@ -31,6 +35,17 @@ export function applyEvidence(
   now: Date,
 ): ConceptMemory & { lastReviewedAt: Date; dueAt: Date } {
   const correct = outcome === 'correct';
+  if (correct && memory.dueAt !== null && memory.dueAt > now) {
+    return {
+      mastery: memory.mastery,
+      confidence: memory.confidence,
+      stability: memory.stability,
+      evidenceCount: memory.evidenceCount,
+      lastReviewedAt: now,
+      dueAt: memory.dueAt,
+    };
+  }
+
   const confidence = correct
     ? memory.confidence + (1 - memory.confidence) * 0.35
     : memory.confidence * 0.5;
