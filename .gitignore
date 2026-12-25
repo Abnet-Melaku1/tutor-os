@@ -22,6 +22,9 @@ build/
 dist/
 coverage/
 
+# Local model, downloaded on first use
+/apps/api/.cache/
+
 # Project-specific development/planning files
 CLAUDE.md
 ENGINEERING_GUIDELINES.md

@@ -2,5 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
 ignoredBuiltDependencies:
+  - onnxruntime-node
+  - protobufjs
   - sharp
   - unrs-resolver
