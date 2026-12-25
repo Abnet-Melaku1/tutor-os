@@ -138,14 +138,36 @@ describe('Tutor memory (e2e)', () => {
       where: { learnerId },
       data: { isLocked: true },
     });
-    const before = await state();
+    const open = await prisma.misconception.create({
+      data: { learnerId, conceptId, description: 'Thinks it shrinks' },
+    });
+    const mistakes = () =>
+      prisma.misconception.findMany({
+        where: { learnerId },
+        orderBy: { id: 'asc' },
+      });
+    const before = [await state(), await mistakes()];
+    const session = await startSession();
 
-    await say(await startSession(), 'Zorbification triples', {
+    const wrong = await say(session, 'Zorbification triples', {
       reply: 'Hmm.',
       assessments: [{ conceptId, outcome: 'incorrect', quote: 'triples' }],
+      newMisconceptions: [
+        { conceptId, description: 'Thinks it triples', quote: 'triples' },
+      ],
+      repeatedMisconceptionIds: [open.id],
+    }).expect(200);
+    const right = await say(session, 'Zorbification only halves', {
+      reply: 'Yes.',
+      assessments: [{ conceptId, outcome: 'correct', quote: 'only halves' }],
+      resolvedMisconceptionIds: [open.id],
     }).expect(200);
 
-    expect(await state()).toEqual(before);
+    expect([wrong.body, right.body]).toEqual([
+      { reply: 'Hmm.', changes: [] },
+      { reply: 'Yes.', changes: [] },
+    ]);
+    expect([await state(), await mistakes()]).toEqual(before);
   });
 
   it('sends the earlier messages of the session to the model', async () => {

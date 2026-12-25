@@ -84,7 +84,8 @@ export class MemoryService {
 
   /**
    * Saves both sides of a turn and what it taught us, all or nothing. Anything
-   * the model claims without quoting the learner is ignored.
+   * the model claims without quoting the learner is ignored, and so is anything
+   * about a concept the learner has locked.
    */
   async saveTurn(turn: TurnToSave): Promise<MemoryChange[]> {
     const { learnerId, sessionId, answer, sentAt } = turn;
@@ -130,18 +131,23 @@ export class MemoryService {
         changes.push({ concept, reason });
       };
 
+      const lockedStates = await tx.knowledgeState.findMany({
+        where: { learnerId, isLocked: true },
+        select: { conceptId: true },
+      });
+      const locked = new Set(lockedStates.map((s) => s.conceptId));
+
       const graded = new Set<string>();
       const answeredWell = new Set<string>();
       for (const { conceptId, outcome, quote } of answer.assessments) {
         const name = names.get(conceptId);
-        if (!name || graded.has(conceptId)) continue;
+        if (!name || locked.has(conceptId) || graded.has(conceptId)) continue;
         if (!isQuotedFrom(turn.message, quote)) continue;
         graded.add(conceptId);
         if (outcome === 'correct') answeredWell.add(conceptId);
 
         const key = { learnerId_conceptId: { learnerId, conceptId } };
         const before = await tx.knowledgeState.findUnique({ where: key });
-        if (before?.isLocked) continue;
         const after = applyEvidence(before ?? UNSEEN, outcome, now);
         await tx.knowledgeState.upsert({
           where: key,
@@ -162,6 +168,7 @@ export class MemoryService {
       });
 
       for (const m of open) {
+        if (locked.has(m.conceptId)) continue;
         const detail = { misconceptionId: m.id, conceptId: m.conceptId };
         const resolved = answer.resolvedMisconceptionIds.includes(m.id);
         if (resolved && answeredWell.has(m.conceptId)) {
@@ -183,7 +190,7 @@ export class MemoryService {
       for (const found of answer.newMisconceptions) {
         const name = names.get(found.conceptId);
         const text = found.description.toLowerCase();
-        if (!name || known.has(text)) continue;
+        if (!name || locked.has(found.conceptId) || known.has(text)) continue;
         if (!isQuotedFrom(turn.message, found.quote)) continue;
         known.add(text);
         const saved = await tx.misconception.create({
