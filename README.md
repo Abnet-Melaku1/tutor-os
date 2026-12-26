@@ -33,6 +33,10 @@ The AI does not decide what a student knows. It only grades answers, and code do
 The rules are in [`evidence.ts`](apps/api/src/memory/evidence.ts), and
 [`memory.service.ts`](apps/api/src/memory/memory.service.ts) saves each turn in one transaction.
 
+To know which idea a message is about, the API searches by meaning. "How steep is a curve at one spot"
+finds Derivatives although they share no words. This uses a small free model that runs on your own
+computer, and falls back to matching words if the model can't load.
+
 ## Stack
 
 TypeScript · Claude · NestJS · Next.js · PostgreSQL · Prisma · Zod · pnpm workspaces
@@ -61,13 +65,14 @@ pnpm --filter web dev                                 # web app on http://localh
 ```
 
 Replies use Claude Haiku, the cheapest Claude model. Set `ANTHROPIC_MODEL` to change it. Without a key
-everything except the chat works.
+everything except the chat works. The first start also downloads the 23 MB search model.
 
 ## Tests
 
 ```bash
 pnpm --filter api test        # unit tests
 pnpm --filter api test:e2e    # the memory story on the database in DATABASE_URL
+pnpm --filter api test:search # 18 example messages against the search model and the sample data
 ```
 
 The end-to-end tests use a scripted model, so they cost nothing, and they remove the data they create.
@@ -76,5 +81,4 @@ The end-to-end tests use a scripted model, so they cost nothing, and they remove
 
 - There are no user accounts or usage limits, and everyone shares the sample student. Do not put it
   online as it is.
-- Lessons are found by matching words, not meaning.
 - Students can see what the tutor remembers, but can't correct it yet.

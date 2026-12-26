@@ -1,16 +1,54 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Concept } from '@prisma/client';
 import { currentMastery } from '../memory/evidence';
 import { PrismaService } from '../prisma/prisma.service';
+import { TextEmbedder } from './text-embedder';
+
+// Small talk like "thanks" scores just below this, real questions above it
+const MIN_SIMILARITY = 0.2;
 
 export type FoundConcept = Pick<Concept, 'id' | 'name' | 'description'>;
 
 @Injectable()
 export class KnowledgeService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(KnowledgeService.name);
 
-  /** Finds concepts sharing any word with the query, best match first. */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly embedder: TextEmbedder,
+  ) {}
+
+  /** Finds concepts close in meaning, then any others that share a word. */
   async searchConcepts(query: string, limit = 5): Promise<FoundConcept[]> {
+    const [byMeaning, byWords] = await Promise.all([
+      this.searchByMeaning(query, limit).catch((err: unknown) => {
+        this.logger.warn(`Searching by words only: ${String(err)}`);
+        return [];
+      }),
+      this.searchByWords(query, limit),
+    ]);
+    const unique = new Map([...byMeaning, ...byWords].map((c) => [c.id, c]));
+    return [...unique.values()].slice(0, limit);
+  }
+
+  private async searchByMeaning(
+    query: string,
+    limit: number,
+  ): Promise<FoundConcept[]> {
+    const [vector] = await this.embedder.embed([query]);
+    return this.prisma.$queryRaw<FoundConcept[]>`
+      WITH search AS (SELECT ${JSON.stringify(vector)}::vector AS query)
+      SELECT id, name, description
+      FROM "Concept", search
+      WHERE 1 - (embedding <=> query) >= ${MIN_SIMILARITY}
+      ORDER BY embedding <=> query
+      LIMIT ${limit}`;
+  }
+
+  private async searchByWords(
+    query: string,
+    limit: number,
+  ): Promise<FoundConcept[]> {
     return this.prisma.$queryRaw<FoundConcept[]>`
       WITH search AS (
         SELECT replace(plainto_tsquery('english', ${query})::text, '&', '|')::tsquery AS words
