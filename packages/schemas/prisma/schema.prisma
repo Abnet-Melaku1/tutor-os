@@ -23,6 +23,7 @@ enum MasteryLevel {
 enum MisconceptionStatus {
   ACTIVE
   RESOLVED
+  DISMISSED
 }
 
 enum Role {
