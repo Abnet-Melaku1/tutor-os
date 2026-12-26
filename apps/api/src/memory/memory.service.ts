@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Concept } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TutorReply } from '../tutor/tutor-reply';
+import { CORRECTION_REASONS, type Correction } from './correction';
 import {
   applyEvidence,
   currentMastery,
@@ -32,10 +33,15 @@ export class MemoryService {
   /** Everything the tutor should know about a learner before replying. */
   async recall(learnerId: string) {
     const now = new Date();
-    const [learner, misconceptions, states] = await Promise.all([
+    const [learner, misconceptions, dismissed, states] = await Promise.all([
       this.prisma.learner.findUnique({ where: { id: learnerId } }),
       this.prisma.misconception.findMany({
         where: { learnerId, status: 'ACTIVE' },
+        include: { concept: { select: { id: true, name: true } } },
+        orderBy: { lastSeenAt: 'desc' },
+      }),
+      this.prisma.misconception.findMany({
+        where: { learnerId, status: 'DISMISSED' },
         include: { concept: { select: { id: true, name: true } } },
         orderBy: { lastSeenAt: 'desc' },
       }),
@@ -48,6 +54,7 @@ export class MemoryService {
     return {
       profile: learner?.profile ?? null,
       misconceptions,
+      dismissed,
       states: states.map((s) => ({ ...s, mastery: currentMastery(s, now) })),
     };
   }
@@ -80,6 +87,40 @@ export class MemoryService {
       }
     }
     return null;
+  }
+
+  /**
+   * Lets the learner overrule a remembered mistake. The concept's level stays
+   * the same, because saying so is not evidence of knowing it.
+   */
+  async correctMistake(learnerId: string, id: string, status: Correction) {
+    return this.prisma.$transaction(async (tx) => {
+      const mistake = await tx.misconception.findFirst({
+        where: { id, learnerId },
+        select: { conceptId: true },
+      });
+      if (!mistake) throw new NotFoundException('Mistake not found');
+
+      // The status check makes a double click save one event, not two
+      const { count } = await tx.misconception.updateMany({
+        where: { id, learnerId, status: { not: status } },
+        data: { status },
+      });
+      if (count > 0) {
+        await tx.memoryEvent.create({
+          data: {
+            learnerId,
+            reason: CORRECTION_REASONS[status],
+            changes: {
+              misconceptionId: id,
+              conceptId: mistake.conceptId,
+              status,
+            },
+          },
+        });
+      }
+      return { id, status };
+    });
   }
 
   /**
@@ -172,10 +213,12 @@ export class MemoryService {
         const detail = { misconceptionId: m.id, conceptId: m.conceptId };
         const resolved = answer.resolvedMisconceptionIds.includes(m.id);
         if (resolved && answeredWell.has(m.conceptId)) {
-          await tx.misconception.update({
-            where: { id: m.id },
+          // The learner may have dismissed it a moment ago, and that wins
+          const { count } = await tx.misconception.updateMany({
+            where: { id: m.id, status: 'ACTIVE' },
             data: { status: 'RESOLVED', lastSeenAt: now },
           });
+          if (count === 0) continue;
           await record(m.concept.name, 'Mistake cleared up', detail);
         } else if (answer.repeatedMisconceptionIds.includes(m.id)) {
           await tx.misconception.update({
@@ -186,7 +229,13 @@ export class MemoryService {
         }
       }
 
-      const known = new Set(open.map((m) => m.description.toLowerCase()));
+      const dismissed = await tx.misconception.findMany({
+        where: { learnerId, status: 'DISMISSED' },
+        select: { description: true },
+      });
+      const known = new Set(
+        [...open, ...dismissed].map((m) => m.description.toLowerCase()),
+      );
       for (const found of answer.newMisconceptions) {
         const name = names.get(found.conceptId);
         const text = found.description.toLowerCase();

@@ -137,6 +137,80 @@ describe('Tutor memory (e2e)', () => {
     expect(await state()).toEqual(before);
   });
 
+  describe('when the learner corrects a mistake', () => {
+    const addMistake = (description: string) =>
+      prisma.misconception.create({
+        data: { learnerId, conceptId, description },
+      });
+    const correct = (id: string, body: object, owner = learnerId) =>
+      request(app.getHttpServer())
+        .patch(`/memory/${owner}/misconceptions/${id}`)
+        .send(body);
+    const statusOf = async (id: string) =>
+      (await prisma.misconception.findUniqueOrThrow({ where: { id } })).status;
+    const eventsFor = (id: string) =>
+      prisma.memoryEvent.findMany({
+        where: { changes: { path: ['misconceptionId'], equals: id } },
+      });
+
+    it.each([
+      ['RESOLVED', 'Learner said this mistake is fixed'],
+      ['DISMISSED', 'Learner said this was never a mistake'],
+    ])('saves %s once, with a reason', async (status, reason) => {
+      const { id } = await addMistake(`Marked ${status}`);
+      const levelBefore = await state();
+
+      const clicks = await Promise.all([
+        correct(id, { status }),
+        correct(id, { status }),
+      ]);
+
+      expect(clicks.map((c) => c.status)).toEqual([200, 200]);
+      expect(clicks[0].body).toEqual({ id, status });
+      expect(await statusOf(id)).toBe(status);
+      expect(await eventsFor(id)).toEqual([
+        expect.objectContaining({ learnerId, turnId: null, reason }),
+      ]);
+      expect(await state()).toEqual(levelBefore);
+    });
+
+    it('keeps a dismissed mistake from coming back', async () => {
+      const { id } = await addMistake('Thinks it spins');
+      await correct(id, { status: 'DISMISSED' }).expect(200);
+
+      const res = await say(await startSession(), 'Zorbification spins', {
+        reply: 'Tell me more.',
+        newMisconceptions: [
+          { conceptId, description: 'thinks it SPINS', quote: 'spins' },
+        ],
+      }).expect(200);
+
+      expect(res.body).toEqual({ reply: 'Tell me more.', changes: [] });
+      const [instructions] = model.ask.mock.calls[0] as [string];
+      const [open, rejected] = instructions.split('DISMISSED MISTAKES\n');
+      expect(open).not.toContain('Thinks it spins');
+      expect(rejected).toContain('Thinks it spins');
+    });
+
+    it("cannot change another learner's mistake", async () => {
+      const { id } = await addMistake('Thinks it floats');
+
+      await correct(id, { status: 'DISMISSED' }, strangerId).expect(404);
+
+      expect(await statusOf(id)).toBe('ACTIVE');
+      expect(await eventsFor(id)).toEqual([]);
+    });
+
+    it.each([{ status: 'ACTIVE' }, { status: 'nonsense' }, {}])(
+      'rejects %j',
+      async (body) => {
+        const { id } = await addMistake('Thinks it glows');
+        await correct(id, body).expect(400);
+        expect(await statusOf(id)).toBe('ACTIVE');
+      },
+    );
+  });
+
   it('does not touch a concept the learner has locked', async () => {
     await prisma.knowledgeState.updateMany({
       where: { learnerId },

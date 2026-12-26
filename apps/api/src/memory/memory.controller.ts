@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { parseCorrection } from './correction';
 import { MemoryService } from './memory.service';
 
 @Controller('memory')
@@ -16,5 +17,14 @@ export class MemoryController {
     @Query('sessionId') sessionId?: string,
   ) {
     return { note: await this.memory.noteFromEarlier(learnerId, sessionId) };
+  }
+
+  @Patch(':learnerId/misconceptions/:id')
+  correct(
+    @Param('learnerId') learnerId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.memory.correctMistake(learnerId, id, parseCorrection(body));
   }
 }

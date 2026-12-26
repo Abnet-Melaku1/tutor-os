@@ -18,6 +18,10 @@ ${list(concepts.map((c) => `- [${c.id}] ${c.name}: ${c.description ?? ''}`))}
 OPEN MISTAKES
 ${list(memory.misconceptions.map((m) => `- [${m.id}] ${m.concept.name}: ${m.description}`))}
 
+DISMISSED MISTAKES
+The learner said these were never real mistakes. Do not bring them up or record them again, even in other words.
+${list(memory.dismissed.map((m) => `- ${m.concept.name}: ${m.description}`))}
+
 WHAT THEY KNOW
 ${list(memory.states.map((s) => `- ${s.concept.name}: ${s.mastery.toLowerCase()}`))}
 
@@ -27,7 +31,7 @@ ${memory.profile ? JSON.stringify(memory.profile) : 'none'}
 Fill in your answer like this:
 - reply: what you say to the learner
 - assessments: a grade for each concept from CONCEPTS they answered on
-- newMisconceptions: a mistake that is not in OPEN MISTAKES yet, described in one sentence
+- newMisconceptions: a mistake that is not in OPEN MISTAKES or DISMISSED MISTAKES, described in one sentence
 - repeatedMisconceptionIds: ids from OPEN MISTAKES they just made again
 - resolvedMisconceptionIds: ids from OPEN MISTAKES they just showed they understand
 Every quote must be exact words from their latest message.
